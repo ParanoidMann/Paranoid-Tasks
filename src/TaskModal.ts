@@ -16,6 +16,8 @@ export interface TaskModalResult {
 	priority: string;
 	/** Deadline as YYYY-MM-DD, or null for none. */
 	deadline: string | null;
+	/** Execution date as YYYY-MM-DD, or null for none. */
+	execute: string | null;
 	/** Repeat rule (e.g. "daily 09:00"), or null for a one-off task. */
 	repeat: string | null;
 	/** Whether the card has a checkbox (always true for recurring tasks). */
@@ -34,6 +36,7 @@ export interface TaskModalOptions {
 	priorities: string[];
 	initialPriority: string;
 	initialDeadline: string | null;
+	initialExecute: string | null;
 	initialRepeat: string | null;
 	initialCheck: boolean;
 	/** Current details link target, or null if the task has no details. */
@@ -43,7 +46,7 @@ export interface TaskModalOptions {
 	/** The note name follows the task text, so there is no name field. */
 	detailsFromText: boolean;
 	/** Which optional rows the dialog shows; hidden values are kept as they are. */
-	fields: { details: boolean; priority: boolean; deadline: boolean; repeat: boolean; check: boolean };
+	fields: { details: boolean; priority: boolean; deadline: boolean; execute: boolean; repeat: boolean; check: boolean };
 	/** Start with details added (for new tasks when "Create details by default" is on). */
 	startWithDetails: boolean;
 	/**
@@ -96,6 +99,8 @@ export class TaskModal extends Modal {
 	private check: boolean;
 	private checkToggle: ToggleComponent | null = null;
 	private deadlineInput: TextComponent | null = null;
+	private execute: string | null;
+	private executeInput: TextComponent | null = null;
 	private detailsState: DetailsState;
 	private detailsName: string;
 	private submitting = false;
@@ -104,6 +109,7 @@ export class TaskModal extends Modal {
 		super(app);
 		this.priority = options.initialPriority;
 		this.deadline = options.initialDeadline;
+		this.execute = options.initialExecute;
 		this.repeat = options.initialRepeat ? parseRepeat(options.initialRepeat) : null;
 		this.check = options.initialCheck;
 		this.detailsState = options.initialDetails ? "existing" : options.startWithDetails ? "added" : "none";
@@ -121,13 +127,14 @@ export class TaskModal extends Modal {
 		// Rows can be hidden in settings; then their current values are saved unchanged.
 		const shown = this.options.fields;
 		const fields =
-			shown.details || shown.priority || shown.deadline || shown.repeat || shown.check
+			shown.details || shown.priority || shown.deadline || shown.execute || shown.repeat || shown.check
 				? this.contentEl.createDiv({ cls: "paranoid-task-fields" })
 				: null;
 		// Details first, then priority and deadline.
 		if (fields && shown.details) this.detailsEl = fields.createDiv();
 		if (fields && shown.priority) this.renderPriority(fields);
 		if (fields && shown.deadline) this.renderDeadline(fields);
+		if (fields && shown.execute) this.renderExecute(fields);
 		if (fields && shown.repeat) {
 			this.repeatEl = fields.createDiv();
 			this.renderRepeat();
@@ -225,6 +232,25 @@ export class TaskModal extends Modal {
 					.onClick(() => {
 						this.deadline = null;
 						this.deadlineInput?.setValue("");
+					}),
+			);
+	}
+
+	private renderExecute(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName(t("modal.execute"))
+			.addText((text) => {
+				text.inputEl.type = "date";
+				text.setValue(this.execute ?? "").onChange((value) => (this.execute = isValidDate(value) ? value : null));
+				this.executeInput = text;
+			})
+			.addExtraButton((b) =>
+				b
+					.setIcon("x")
+					.setTooltip(t("modal.clearExecute"))
+					.onClick(() => {
+						this.execute = null;
+						this.executeInput?.setValue("");
 					}),
 			);
 	}
@@ -388,6 +414,7 @@ export class TaskModal extends Modal {
 			text: sanitize(this.input.value),
 			priority: this.priority,
 			deadline: this.deadline,
+			execute: this.execute,
 			repeat: this.repeat ? formatRepeat(this.repeat) : null,
 			check: this.check || this.repeat !== null,
 		};
@@ -422,6 +449,7 @@ export class TaskModal extends Modal {
 					text,
 					priority: this.priority,
 					deadline: this.deadline,
+					execute: this.execute,
 					repeat: this.repeat ? formatRepeat(this.repeat) : null,
 					check: this.check || this.repeat !== null,
 					details: { action: this.detailsAction(), name: sanitize(this.detailsName) },

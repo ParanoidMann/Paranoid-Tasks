@@ -508,6 +508,11 @@ export class BoardView extends ItemView {
 				text: t("board.deadline", { date: formatDate(task.deadline) }),
 			});
 		}
+		if (task.execute && this.plugin.settings.executeShow) {
+			const execute = body.createDiv({ cls: "paranoid-card-repeat" });
+			setIcon(execute.createSpan({ cls: "paranoid-card-repeat-icon" }), "calendar-check");
+			execute.createSpan({ text: t("board.execute", { date: formatDate(task.execute) }) });
+		}
 		const rule = task.repeat ? parseRepeat(task.repeat) : null;
 		if (rule && this.plugin.settings.repeatShow) {
 			const repeat = body.createDiv({ cls: "paranoid-card-repeat" });
@@ -798,6 +803,7 @@ export class BoardView extends ItemView {
 			priorities: priorities.map((p) => p.name),
 			initialPriority: this.findPriority(task.priority)?.name ?? task.priority ?? priorities[0].name,
 			initialDeadline: task.deadline,
+			initialExecute: task.execute,
 			initialRepeat: task.repeat,
 			initialCheck: hasCheck(task, this.plugin.settings.checkAlways),
 			initialDetails: task.details,
@@ -807,6 +813,7 @@ export class BoardView extends ItemView {
 				details: this.plugin.settings.dialogDetails,
 				priority: this.plugin.settings.dialogPriority,
 				deadline: this.plugin.settings.dialogDeadline,
+				execute: this.plugin.settings.dialogExecute,
 				repeat: this.plugin.settings.dialogRepeat,
 				check: this.plugin.settings.dialogCheck,
 			},
@@ -889,7 +896,7 @@ export class BoardView extends ItemView {
 		const columns = this.plugin.columnNames();
 		const priority = sameTitle(result.priority, priorities[0].name) ? null : result.priority;
 		const write = (details: string | null) =>
-			updateTasks(this.app, columns, (l) => apply(l, formatTask({ priority, deadline: result.deadline, repeat: result.repeat, check, done, details, text: result.text })));
+			updateTasks(this.app, columns, (l) => apply(l, formatTask({ priority, deadline: result.deadline, execute: result.execute, repeat: result.repeat, check, done, details, text: result.text })));
 		// An empty name field means "same as the task text".
 		const name = toFileName(detailsFromText || !result.details.name ? result.text : result.details.name);
 		const oldFile = oldDetails ? resolveDetails(this.app, oldDetails) : null;

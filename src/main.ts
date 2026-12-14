@@ -17,7 +17,10 @@ import {
 	columnsInList,
 	DEFAULT_COLUMN,
 	escalatePriorities,
+	EXECUTE_ACTIONS,
+	executeTasks,
 	mergeSection,
+	ParsedTask,
 	renameDetails,
 	renamePriority as renamePriorityTags,
 	renameSection,
@@ -31,6 +34,7 @@ import {
 	validateColumnName,
 	validatePriorityName,
 } from "./tasks";
+import { resolveDetails, trashDetails } from "./details";
 import { ensureTaskFile, readTasks, setTaskLocation, taskFilePath, taskFolder, updateTasks } from "./taskStore";
 
 export default class ParanoidTasksPlugin extends Plugin {
@@ -166,6 +170,7 @@ export default class ParanoidTasksPlugin extends Plugin {
 		// Recurring tasks are not reset here: whether they count as checked is derived from
 		// the Done tag at render time (see isDone), so the board only needs a redraw.
 		this.refreshBoardsIfDoneChanged();
+		await this.executeDueTasks(today);
 		if (!deadlineEscalate || !deadlinePriority) return;
 		const update = (l: TaskList) =>
 			escalatePriorities(l, today, deadlineDays, deadlinePriority, priorities[0].name);
@@ -173,6 +178,29 @@ export default class ParanoidTasksPlugin extends Plugin {
 			const list = await readTasks(this.app);
 			if (serialize(update(list)) === serialize(list)) return;
 			await updateTasks(this.app, this.columnNames(), update);
+		} catch (e) {
+			new Notice(t("notice.error", { message: (e as Error).message }));
+		}
+	}
+
+	/** Applies the "execution date" action to the tasks whose date has arrived. Writes only when there are some. */
+	private async executeDueTasks(today: string): Promise<void> {
+		const { executeAction, executeColumn, keepDetailsOnDelete } = this.settings;
+		const run = (l: TaskList) => executeTasks(l, today, executeAction, executeColumn);
+		try {
+			const list = await readTasks(this.app);
+			if (serialize(run(list).list) === serialize(list)) return;
+			let deleted: ParsedTask[] = [];
+			await updateTasks(this.app, this.columnNames(), (l) => {
+				const result = run(l);
+				deleted = result.deleted;
+				return result.list;
+			});
+			if (keepDetailsOnDelete) return;
+			for (const { details } of deleted) {
+				const file = details ? resolveDetails(this.app, details) : null;
+				if (file) await trashDetails(this.app, file);
+			}
 		} catch (e) {
 			new Notice(t("notice.error", { message: (e as Error).message }));
 		}
@@ -257,6 +285,7 @@ export default class ParanoidTasksPlugin extends Plugin {
 		if (name === oldName) return;
 		assertValid(validateColumnName(name, this.columnNames(), index));
 		const next = this.settings.columns.map((c, i) => (i === index ? { ...c, name } : c));
+		if (this.settings.executeColumn === oldName) this.settings.executeColumn = name;
 		await this.applyColumns(next, (l) => renameSection(l, oldName, name));
 	}
 
@@ -372,6 +401,7 @@ export default class ParanoidTasksPlugin extends Plugin {
 			fn,
 		);
 		this.settings.columns = columns;
+		this.settings.executeColumn = validExecuteColumn(this.settings.executeColumn, columns);
 		await this.saveData(this.settings);
 		this.refreshBoards();
 	}
@@ -412,6 +442,10 @@ export default class ParanoidTasksPlugin extends Plugin {
 			dialogPriority: loadBoolean(data?.dialogPriority, DEFAULT_SETTINGS.dialogPriority),
 			dialogDeadline: loadBoolean(data?.dialogDeadline, DEFAULT_SETTINGS.dialogDeadline),
 			dialogRepeat: loadBoolean(data?.dialogRepeat, DEFAULT_SETTINGS.dialogRepeat),
+			dialogExecute: loadBoolean(data?.dialogExecute, DEFAULT_SETTINGS.dialogExecute),
+			executeShow: loadBoolean(data?.executeShow, DEFAULT_SETTINGS.executeShow),
+			executeAction: EXECUTE_ACTIONS.find((a) => a === data?.executeAction) ?? DEFAULT_SETTINGS.executeAction,
+			executeColumn: "",
 			dialogCheck: loadBoolean(data?.dialogCheck, DEFAULT_SETTINGS.dialogCheck),
 			checkAlways: loadBoolean(data?.checkAlways, DEFAULT_SETTINGS.checkAlways),
 			repeatShow: loadBoolean(data?.repeatShow, DEFAULT_SETTINGS.repeatShow),
@@ -425,6 +459,10 @@ export default class ParanoidTasksPlugin extends Plugin {
 			deadlinePriority: "",
 			showDetailsIcon: loadBoolean(data?.showDetailsIcon, DEFAULT_SETTINGS.showDetailsIcon),
 		};
+		this.settings.executeColumn = validExecuteColumn(
+			typeof data?.executeColumn === "string" ? data.executeColumn : DEFAULT_SETTINGS.executeColumn,
+			this.settings.columns,
+		);
 		// Validated against the loaded priorities.
 		this.settings.deadlinePriority = validDeadlinePriority(
 			typeof data?.deadlinePriority === "string" ? data.deadlinePriority : DEFAULT_SETTINGS.deadlinePriority,
@@ -469,6 +507,11 @@ function loadLanguage(value: unknown): LanguagePreference {
 function validDeadlinePriority(name: string, priorities: Priority[]): string {
 	const candidates = priorities.slice(1);
 	return candidates.find((p) => p.name === name)?.name ?? candidates[0]?.name ?? "";
+}
+
+/** The column for the "move" action: `name` if it still exists, else the first column. */
+function validExecuteColumn(name: string, columns: ColumnConfig[]): string {
+	return columns.find((c) => sameTitle(c.name, name))?.name ?? columns[0]?.name ?? "";
 }
 
 /** A new priority with the default symbol and color. */

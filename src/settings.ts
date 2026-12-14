@@ -16,7 +16,7 @@ import {
 } from "obsidian";
 import { Language, LANGUAGES, t, TranslationKey } from "./i18n";
 import type ParanoidTasksPlugin from "./main";
-import { ARCHIVE_SECTION } from "./tasks";
+import { ARCHIVE_SECTION, ExecuteAction, EXECUTE_ACTIONS } from "./tasks";
 import { DEFAULT_TASK_FILE, DEFAULT_TASK_FOLDER } from "./taskStore";
 
 export interface Priority {
@@ -83,6 +83,13 @@ export interface ParanoidTasksSettings {
 	dialogDeadline: boolean;
 	dialogRepeat: boolean;
 	dialogCheck: boolean;
+	dialogExecute: boolean;
+	/** Show the execution date under the task text on cards. */
+	executeShow: boolean;
+	/** What happens to a task when its execution date arrives. */
+	executeAction: ExecuteAction;
+	/** Target column of the "move" action; always one of the columns. */
+	executeColumn: string;
 	/** Every card has a checkbox by default (a card can still opt out in its dialog). */
 	checkAlways: boolean;
 	/** Show the repeat rule under the task text on cards. */
@@ -121,6 +128,10 @@ export const DEFAULT_SETTINGS: ParanoidTasksSettings = {
 	dialogDeadline: true,
 	dialogRepeat: true,
 	dialogCheck: true,
+	dialogExecute: true,
+	executeShow: true,
+	executeAction: "archive",
+	executeColumn: "Done",
 	checkAlways: false,
 	repeatShow: true,
 	keepDetailsOnDelete: false,
@@ -283,7 +294,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 			case "columns":
 				return [this.columnsSection()];
 			case "cards":
-				return [this.prioritiesSection(), this.deadlineSection(), this.repeatSection(), this.checkSection(), this.detailsSection()];
+				return [this.prioritiesSection(), this.deadlineSection(), this.executeSection(), this.repeatSection(), this.checkSection(), this.detailsSection()];
 		}
 	}
 
@@ -428,6 +439,42 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 								.setValue(deadlinePriority)
 								.setDisabled(priorityDisabled)
 								.onChange((value) => update({ deadlinePriority: value }));
+						}),
+				},
+			],
+		};
+	}
+
+	private executeSection(): SettingSection {
+		const { executeAction, executeColumn, columns } = this.plugin.settings;
+		return {
+			heading: t("settings.execute"),
+			desc: t("settings.executeDesc"),
+			rows: [
+				this.dialogToggleRow("dialogExecute"),
+				this.toggleRow("executeShow", t("settings.executeShow"), t("settings.executeShowDesc")),
+				{
+					name: t("settings.executeAction"),
+					desc: t("settings.executeActionDesc"),
+					render: (setting) =>
+						setting.addDropdown((dropdown) => {
+							for (const action of EXECUTE_ACTIONS) dropdown.addOption(action, t(`settings.executeAction.${action}`));
+							// Re-render to enable/disable the column picker below.
+							dropdown.setValue(executeAction).onChange((value) => {
+								void this.run(() => this.plugin.updateSettings({ executeAction: value as ExecuteAction }), true);
+							});
+						}),
+				},
+				{
+					name: t("settings.executeColumn"),
+					desc: t("settings.executeColumnDesc"),
+					render: (setting) =>
+						setting.setDisabled(executeAction !== "move").addDropdown((dropdown) => {
+							for (const column of columns) dropdown.addOption(column.name, column.name);
+							dropdown
+								.setValue(executeColumn)
+								.setDisabled(executeAction !== "move")
+								.onChange((value) => void this.run(() => this.plugin.updateSettings({ executeColumn: value }), false));
 						}),
 				},
 			],
@@ -624,7 +671,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 
 	/** A toggle bound to a boolean setting that does not need a redraw. */
 	private toggleRow(
-		key: "repeatShow" | "checkAlways" | "detailsFromText" | "detailsByDefault" | "keepDetailsOnDelete" | "showDetailsIcon" | "reverseColumns",
+		key: "repeatShow" | "executeShow" | "checkAlways" | "detailsFromText" | "detailsByDefault" | "keepDetailsOnDelete" | "showDetailsIcon" | "reverseColumns",
 		name: string,
 		desc: string,
 	): SettingRow {
@@ -641,7 +688,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 	}
 
 	/** "Show in task dialog" toggle for one of the optional dialog rows. */
-	private dialogToggleRow(key: "dialogDetails" | "dialogPriority" | "dialogDeadline" | "dialogRepeat" | "dialogCheck"): SettingRow {
+	private dialogToggleRow(key: "dialogDetails" | "dialogPriority" | "dialogDeadline" | "dialogRepeat" | "dialogCheck" | "dialogExecute"): SettingRow {
 		return {
 			name: t("settings.showInDialog"),
 			desc: t("settings.showInDialogDesc"),

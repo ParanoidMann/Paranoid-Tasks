@@ -143,6 +143,7 @@ export function validatePriorityName(name: string, priorities: string[], index: 
 const PRIORITY_TAG = /^\[Priority:\s*([^\]]+?)\s*\]\s*/i;
 const DETAILS_TAG = /^\[Details:\s*\[\[([^\]]+?)\]\]\s*\]\s*/i;
 const DEADLINE_TAG = /^\[Deadline:\s*(\d{4}-\d{2}-\d{2})\s*\]\s*/i;
+const EXECUTE_TAG = /^\[Execute:\s*(\d{4}-\d{2}-\d{2})\s*\]\s*/i;
 const REPEAT_TAG = /^\[Repeat:\s*([a-z]+(?:\s+(?:[a-z]+|\d{1,2}))?(?:\s+\d{1,2}:\d{2})?)\s*\]\s*/i;
 const CHECK_TAG = /^\[Check:\s*(yes|no)\s*\]\s*/i;
 const DONE_TAG = /^\[Done:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*\]\s*/i;
@@ -152,6 +153,8 @@ export interface ParsedTask {
 	priority: string | null;
 	/** Deadline date (YYYY-MM-DD) from `[Deadline: ...]`, or null. */
 	deadline: string | null;
+	/** Execution date (YYYY-MM-DD) from `[Execute: ...]`: when it arrives, the task is executed (see executeTasks), or null. */
+	execute: string | null;
 	/** Normalized repeat rule from `[Repeat: ...]` (e.g. "daily 09:00"), or null. */
 	repeat: string | null;
 	/** Explicit `[Check: yes|no]` choice of a checkbox on the card; null follows the "check always enabled" setting. */
@@ -302,7 +305,7 @@ function linkTarget(link: string): string {
 
 /** Splits a task line into its leading tags (in any order) and the text. */
 export function parseTask(raw: string): ParsedTask {
-	const task: ParsedTask = { priority: null, deadline: null, repeat: null, check: null, done: null, details: null, text: raw };
+	const task: ParsedTask = { priority: null, deadline: null, execute: null, repeat: null, check: null, done: null, details: null, text: raw };
 	for (;;) {
 		const priority = task.priority === null ? PRIORITY_TAG.exec(task.text) : null;
 		if (priority) {
@@ -314,6 +317,12 @@ export function parseTask(raw: string): ParsedTask {
 		if (deadline && isValidDate(deadline[1])) {
 			task.deadline = deadline[1];
 			task.text = task.text.slice(deadline[0].length);
+			continue;
+		}
+		const execute = task.execute === null ? EXECUTE_TAG.exec(task.text) : null;
+		if (execute && isValidDate(execute[1])) {
+			task.execute = execute[1];
+			task.text = task.text.slice(execute[0].length);
 			continue;
 		}
 		const repeat = task.repeat === null ? REPEAT_TAG.exec(task.text) : null;
@@ -345,11 +354,12 @@ export function parseTask(raw: string): ParsedTask {
 	}
 }
 
-/** Builds a task line: priority, deadline, repeat, check, done and details tags, then the text. Null parts are omitted. */
+/** Builds a task line: priority, deadline, execution date, repeat, check, done and details tags, then the text. Null parts are omitted. */
 export function formatTask(task: ParsedTask): string {
 	const parts: string[] = [];
 	if (task.priority) parts.push(`[Priority: ${task.priority}]`);
 	if (task.deadline) parts.push(`[Deadline: ${task.deadline}]`);
+	if (task.execute) parts.push(`[Execute: ${task.execute}]`);
 	if (task.repeat) parts.push(`[Repeat: ${task.repeat}]`);
 	if (task.check !== null) parts.push(`[Check: ${task.check ? "yes" : "no"}]`);
 	if (task.done) parts.push(`[Done: ${task.done}]`);
@@ -470,6 +480,47 @@ export function escalatePriorities(
 					}),
 		})),
 	};
+}
+
+/** What happens to a task when its execution date arrives. */
+export const EXECUTE_ACTIONS = ["archive", "delete", "move", "reset"] as const;
+export type ExecuteAction = (typeof EXECUTE_ACTIONS)[number];
+
+/**
+ * Executes the tasks whose execution date is `today` or earlier (Archive is left alone):
+ * archive — moves them to Archive; move — moves them to `column`; delete — drops them
+ * (returned in `deleted`, e.g. to trash their details notes); reset — keeps them where they are.
+ * The date is cleared in every case except delete, so a task is executed once.
+ */
+export function executeTasks(
+	list: TaskList,
+	today: string,
+	action: ExecuteAction,
+	column: string,
+): { list: TaskList; deleted: ParsedTask[] } {
+	const result = clone(list);
+	const deleted: ParsedTask[] = [];
+	const target = action === "archive" ? ARCHIVE_SECTION : action === "move" ? column : null;
+	const moved: string[] = [];
+	for (const section of result.sections) {
+		if (sameTitle(section.title, ARCHIVE_SECTION)) continue;
+		const stays = target === null || sameTitle(section.title, target);
+		const items: string[] = [];
+		for (const raw of section.items) {
+			const task = parseTask(raw);
+			if (!task.execute || task.execute > today) {
+				items.push(raw);
+			} else if (action === "delete") {
+				deleted.push(task);
+			} else {
+				const line = formatTask({ ...task, execute: null });
+				(stays ? items : moved).push(line);
+			}
+		}
+		section.items = items;
+	}
+	if (target !== null && moved.length > 0) getOrCreateSection(result, target).items.push(...moved);
+	return { list: result, deleted };
 }
 
 function clone(list: TaskList): TaskList {
