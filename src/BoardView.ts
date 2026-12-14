@@ -742,7 +742,7 @@ export class BoardView extends ItemView {
 
 	/** Card actions for mobile (a long press without moving): edit, move to another column, remove. */
 	private showCardMenu(position: { x: number; y: number }, section: string, index: number, text: string, edit: () => void): void {
-		const move = (to: string) => void this.mutate((l) => moveTask(l, section, index, text, to, Number.MAX_SAFE_INTEGER));
+		const move = (to: string) => void this.mutate((l) => moveTask(l, section, index, text, to, Number.MAX_SAFE_INTEGER, this.checkOnArrival(to)));
 		const menu = new Menu();
 		menu.addItem((item) => item.setTitle(t("board.menuEdit")).setIcon("pencil").onClick(edit));
 		menu.addSeparator();
@@ -963,11 +963,23 @@ export class BoardView extends ItemView {
 		this.dropIndicator?.remove();
 	}
 
+	/** For a column with "check on arrival": a rewrite that checks off a task with a checkbox moved there. */
+	private checkOnArrival(column: string): ((raw: string) => string) | undefined {
+		if (!this.plugin.settings.columns.some((c) => c.autoCheck && sameTitle(c.name, column))) return undefined;
+		const { checkAlways } = this.plugin.settings;
+		return (raw) => {
+			const task = parseTask(raw);
+			const now = new Date();
+			if (!hasCheck(task, checkAlways) || isDone(task, now)) return raw;
+			return formatTask({ ...task, done: formatDoneTime(now) });
+		};
+	}
+
 	private drop(to: string, toIndex: number): void {
 		const dragged = this.dragged;
 		this.endDrag();
 		if (!dragged) return;
-		void this.mutate((l) => moveTask(l, dragged.section, dragged.index, dragged.text, to, toIndex));
+		void this.mutate((l) => moveTask(l, dragged.section, dragged.index, dragged.text, to, toIndex, this.checkOnArrival(to)));
 	}
 
 	private endDrag(): void {

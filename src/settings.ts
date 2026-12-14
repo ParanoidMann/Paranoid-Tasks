@@ -34,12 +34,14 @@ export interface ColumnConfig {
 	collapsible: boolean;
 	/** Show the number of tasks next to the title. */
 	showCount: boolean;
+	/** Cards with a checkbox are checked off when moved into this column. */
+	autoCheck: boolean;
 	/** Currently collapsed (kept while collapsing is off, so it comes back when re-enabled). */
 	collapsed: boolean;
 }
 
 export function newColumn(name: string): ColumnConfig {
-	return { name, collapsible: true, showCount: true, collapsed: false };
+	return { name, collapsible: true, showCount: true, autoCheck: false, collapsed: false };
 }
 
 export const REMOVE_ZONE_MODES = ["always", "drag", "never"] as const;
@@ -544,6 +546,9 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 					};
 					addOption(t("settings.collapsible"), t("settings.collapsibleTooltip"), column.collapsible, (collapsible) => {
 						void this.run(() => this.plugin.updateColumn(index, { collapsible }), false);
+					});
+					addOption(t("settings.autoCheck"), t("settings.autoCheckTooltip"), column.autoCheck, (autoCheck) => {
+						void this.run(() => this.plugin.updateColumn(index, { autoCheck }), false);
 					});
 					addOption(t("settings.taskCount"), t("settings.taskCountTooltip"), column.showCount, (showCount) => {
 						void this.run(() => this.plugin.updateColumn(index, { showCount }), false);

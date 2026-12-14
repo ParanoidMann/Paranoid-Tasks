@@ -139,6 +139,8 @@
 	"settings.deleteColumn": "Supprimer la colonne",
 	"settings.collapsible": "Repliable",
 	"settings.collapsibleTooltip": "Afficher la flèche qui replie cette colonne",
+	"settings.autoCheck": "Cocher à l'arrivée",
+	"settings.autoCheckTooltip": "Cocher les cartes avec case à cocher lorsqu'elles sont déplacées dans cette colonne",
 	"settings.taskCount": "Nombre de tâches",
 	"settings.taskCountTooltip": "Afficher le nombre de tâches à côté du titre",
 	"settings.newColumn": "Nouvelle colonne",

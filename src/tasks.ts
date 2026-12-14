@@ -545,6 +545,7 @@ export function deleteTask(list: TaskList, section: string, index: number, text:
 /**
  * Moves a task. `toIndex` is the insertion position in the target section as
  * it was displayed before the move (i.e. still containing the dragged task).
+ * `rewrite` may change the task line on arrival.
  */
 export function moveTask(
 	list: TaskList,
@@ -553,6 +554,7 @@ export function moveTask(
 	text: string,
 	to: string,
 	toIndex: number,
+	rewrite?: (raw: string) => string,
 ): TaskList {
 	const result = clone(list);
 	const source = findSection(result, from);
@@ -564,7 +566,7 @@ export function moveTask(
 	let insertAt = toIndex;
 	if (source === target && i < insertAt) insertAt -= 1;
 	insertAt = Math.max(0, Math.min(insertAt, target.items.length));
-	target.items.splice(insertAt, 0, text);
+	target.items.splice(insertAt, 0, rewrite ? rewrite(text) : text);
 	return result;
 }
 

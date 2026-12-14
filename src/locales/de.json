@@ -139,6 +139,8 @@
 	"settings.deleteColumn": "Spalte löschen",
 	"settings.collapsible": "Einklappbar",
 	"settings.collapsibleTooltip": "Pfeil zum Einklappen dieser Spalte anzeigen",
+	"settings.autoCheck": "Beim Verschieben abhaken",
+	"settings.autoCheckTooltip": "Karten mit Kontrollkästchen abhaken, wenn sie in diese Spalte verschoben werden",
 	"settings.taskCount": "Aufgabenanzahl",
 	"settings.taskCountTooltip": "Anzahl der Aufgaben neben dem Titel anzeigen",
 	"settings.newColumn": "Neue Spalte",

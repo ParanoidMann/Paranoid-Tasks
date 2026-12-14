@@ -404,6 +404,13 @@ describe("recurring tasks", () => {
 		expect(hasCheck(parseTask("[Repeat: daily] [Check: no] x"), false)).toBe(true);
 	});
 
+	it("rewrites the task line on arrival in moveTask", () => {
+		const list = parse("## Open\n- a\n\n## Done\n- d\n");
+		const result = moveTask(list, "Open", 0, "a", "Done", 0, (raw) => `[Check: yes] ${raw}`);
+		expect(getItems(result, "Done")).toEqual(["[Check: yes] a", "d"]);
+		expect(getItems(result, "Open")).toEqual([]);
+	});
+
 	it("parses repeat rules", () => {
 		expect(parseRepeat("daily")).toEqual({ kind: "daily" });
 		expect(parseRepeat("daily 7:30")).toEqual({ kind: "daily", time: "07:30" });

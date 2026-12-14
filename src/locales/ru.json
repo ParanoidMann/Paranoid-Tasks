@@ -139,6 +139,8 @@
 	"settings.deleteColumn": "Удалить столбец",
 	"settings.collapsible": "Сворачивается",
 	"settings.collapsibleTooltip": "Показывать стрелку, сворачивающую этот столбец",
+	"settings.autoCheck": "Чекать при переносе",
+	"settings.autoCheckTooltip": "Ставить галочку карточкам с чекбоксом, когда их переносят в этот столбец",
 	"settings.taskCount": "Счётчик задач",
 	"settings.taskCountTooltip": "Показывать число задач рядом с названием",
 	"settings.newColumn": "Новый столбец",

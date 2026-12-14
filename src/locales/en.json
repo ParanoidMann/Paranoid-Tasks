@@ -139,6 +139,8 @@
 	"settings.deleteColumn": "Delete column",
 	"settings.collapsible": "Collapsible",
 	"settings.collapsibleTooltip": "Show the arrow that collapses this column",
+	"settings.autoCheck": "Check on arrival",
+	"settings.autoCheckTooltip": "Check off cards with a checkbox when they are moved into this column",
 	"settings.taskCount": "Task count",
 	"settings.taskCountTooltip": "Show the number of tasks next to the title",
 	"settings.newColumn": "New column",

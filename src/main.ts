@@ -526,6 +526,7 @@ function loadColumns(data: LegacyColumnSettings | null): ColumnConfig[] {
 				name: sanitize(raw),
 				collapsible: legacyCollapsible,
 				showCount: legacyShowCount,
+				autoCheck: false,
 				collapsed: legacyCollapsed.includes(raw),
 			};
 		} else if (raw && typeof raw === "object") {
@@ -535,6 +536,7 @@ function loadColumns(data: LegacyColumnSettings | null): ColumnConfig[] {
 				name: typeof c.name === "string" ? sanitize(c.name) : "",
 				collapsible: loadBoolean(c.collapsible, defaults.collapsible),
 				showCount: loadBoolean(c.showCount, defaults.showCount),
+				autoCheck: loadBoolean(c.autoCheck, defaults.autoCheck),
 				collapsed: loadBoolean(c.collapsed, defaults.collapsed),
 			};
 		} else {

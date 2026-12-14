@@ -139,6 +139,8 @@
 	"settings.deleteColumn": "Eliminar columna",
 	"settings.collapsible": "Contraíble",
 	"settings.collapsibleTooltip": "Mostrar la flecha que contrae esta columna",
+	"settings.autoCheck": "Marcar al llegar",
+	"settings.autoCheckTooltip": "Marcar las tarjetas con casilla cuando se mueven a esta columna",
 	"settings.taskCount": "Número de tareas",
 	"settings.taskCountTooltip": "Mostrar el número de tareas junto al título",
 	"settings.newColumn": "Nueva columna",
