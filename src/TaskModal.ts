@@ -130,22 +130,24 @@ export class TaskModal extends Modal {
 			shown.details || shown.priority || shown.deadline || shown.execute || shown.repeat || shown.check
 				? this.contentEl.createDiv({ cls: "paranoid-task-fields" })
 				: null;
-		// Details first, then priority and deadline.
+		// Order: details, priority, check, repeat, deadline, execution date.
 		if (fields && shown.details) this.detailsEl = fields.createDiv();
 		if (fields && shown.priority) this.renderPriority(fields);
-		if (fields && shown.deadline) this.renderDeadline(fields);
-		if (fields && shown.execute) this.renderExecute(fields);
-		if (fields && shown.repeat) {
-			this.repeatEl = fields.createDiv();
-			this.renderRepeat();
-		}
 		if (fields && shown.check) {
-			new Setting(fields).setName(t("modal.check")).addToggle((toggle) => {
+			const row = new Setting(fields).setName(t("modal.check"));
+			row.settingEl.addClass("paranoid-check-row");
+			row.addToggle((toggle) => {
 				this.checkToggle = toggle;
 				toggle.setValue(this.check || this.repeat !== null).onChange((value) => (this.check = value));
 				toggle.setDisabled(this.repeat !== null);
 			});
 		}
+		if (fields && shown.repeat) {
+			this.repeatEl = fields.createDiv();
+			this.renderRepeat();
+		}
+		if (fields && shown.deadline) this.renderDeadline(fields);
+		if (fields && shown.execute) this.renderExecute(fields);
 
 		const label = this.contentEl.createEl("label", { cls: "paranoid-modal-label", text: t("modal.text") });
 		this.input = this.contentEl.createEl("textarea", { cls: "paranoid-modal-input" });

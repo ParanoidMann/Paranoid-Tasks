@@ -295,6 +295,18 @@
 .modal.paranoid-task-modal .paranoid-task-fields .setting-item:not(.setting-item-heading) {
 	border-top: none;
 	padding: 6px 0;
+	/* Rows with a toggle or a dropdown are shorter than ones with a date field or a button;
+	   a common minimum height keeps the spacing between rows equal. */
+	box-sizing: border-box;
+	min-height: 44px;
+	align-items: center;
+}
+
+/* A separator between the priority and the check row (not when the check row is the first one). */
+.modal.paranoid-task-modal .paranoid-task-fields .setting-item.paranoid-check-row:not(:first-child) {
+	border-top: var(--border-width) solid var(--background-modifier-border);
+	margin-top: 6px;
+	padding-top: 6px;
 }
 
 .paranoid-task-fields .setting-item-info {
