@@ -19,6 +19,7 @@ import {
 	deleteTask as deleteTaskLine,
 	formatDoneTime,
 	ParsedTask,
+	hasCheck,
 	parseRepeat,
 	RepeatRule,
 	toFileName,
@@ -471,7 +472,7 @@ export class BoardView extends ItemView {
 		// On mobile, cards are dragged with a hand-made touch drag instead (see setupColumnDrag for why).
 		card.draggable = !Platform.isMobile;
 
-		if (task.repeat) {
+		if (hasCheck(task, this.plugin.settings.checkAlways)) {
 			const checkbox = card.createEl("input", {
 				type: "checkbox",
 				cls: "task-list-item-checkbox paranoid-card-checkbox",
@@ -798,6 +799,7 @@ export class BoardView extends ItemView {
 			initialPriority: this.findPriority(task.priority)?.name ?? task.priority ?? priorities[0].name,
 			initialDeadline: task.deadline,
 			initialRepeat: task.repeat,
+			initialCheck: hasCheck(task, this.plugin.settings.checkAlways),
 			initialDetails: task.details,
 			detailsExists: detailsFile !== null,
 			detailsFromText: this.plugin.settings.detailsFromText,
@@ -806,6 +808,7 @@ export class BoardView extends ItemView {
 				priority: this.plugin.settings.dialogPriority,
 				deadline: this.plugin.settings.dialogDeadline,
 				repeat: this.plugin.settings.dialogRepeat,
+				check: this.plugin.settings.dialogCheck,
 			},
 			// raw is "" only for a new task; hidden details are never added by default.
 			startWithDetails: raw === "" && this.plugin.settings.detailsByDefault && this.plugin.settings.dialogDetails,
@@ -815,7 +818,7 @@ export class BoardView extends ItemView {
 			onDuplicate: duplicate
 				? (draft) => {
 						const priority = sameTitle(draft.priority, priorities[0].name) ? null : draft.priority;
-						duplicate(formatTask({ ...draft, priority, done: null, details: null }));
+						duplicate(formatTask({ ...draft, priority, check: draft.check === this.plugin.settings.checkAlways ? null : draft.check, done: null, details: null }));
 					}
 				: undefined,
 			deleteNote: trashesDetails ? t("modal.deleteTaskDetails", { name: task.details ?? "" }) : undefined,
@@ -872,12 +875,21 @@ export class BoardView extends ItemView {
 	): Promise<void> {
 		const { priorities, detailsFromText } = this.plugin.settings;
 		const oldDetails = old.details;
-		// The check mark is kept unless the task stops being recurring.
-		const done = result.repeat ? old.done : null;
+		const { checkAlways } = this.plugin.settings;
+		// A recurring task keeps its own choice; otherwise an untouched toggle keeps it too,
+		// and a changed one is written only if it differs from the global default.
+		const check =
+			result.repeat || result.check === hasCheck(old, checkAlways)
+				? old.check
+				: result.check === checkAlways
+					? null
+					: result.check;
+		// The check mark is kept as long as the task has a checkbox.
+		const done = hasCheck({ ...old, repeat: result.repeat, check }, checkAlways) ? old.done : null;
 		const columns = this.plugin.columnNames();
 		const priority = sameTitle(result.priority, priorities[0].name) ? null : result.priority;
 		const write = (details: string | null) =>
-			updateTasks(this.app, columns, (l) => apply(l, formatTask({ priority, deadline: result.deadline, repeat: result.repeat, done, details, text: result.text })));
+			updateTasks(this.app, columns, (l) => apply(l, formatTask({ priority, deadline: result.deadline, repeat: result.repeat, check, done, details, text: result.text })));
 		// An empty name field means "same as the task text".
 		const name = toFileName(detailsFromText || !result.details.name ? result.text : result.details.name);
 		const oldFile = oldDetails ? resolveDetails(this.app, oldDetails) : null;

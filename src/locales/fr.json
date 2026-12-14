@@ -169,6 +169,11 @@
 	"settings.repeat": "Tâches récurrentes",
 	"settings.repeatDesc": "Une tâche récurrente a une case à cocher sur sa carte. La coche est effacée au début d'une nouvelle période : une nouvelle heure, un nouveau jour (00:00 ou l'heure choisie), une nouvelle semaine (le lundi ou le jour choisi), un nouveau mois (le 1er ou le jour choisi) ou une nouvelle année.",
 	"settings.repeatShow": "Afficher la répétition sur les cartes",
+	"modal.check": "Avec case à cocher",
+	"settings.check": "Case à cocher",
+	"settings.checkDesc": "Une carte avec case à cocher peut être barrée. Les tâches récurrentes en ont toujours une ; pour les autres, cela se règle dans la boîte de dialogue de la tâche.",
+	"settings.checkAlways": "Case à cocher toujours activée",
+	"settings.checkAlwaysDesc": "Chaque carte a une case à cocher par défaut. Une carte peut quand même la désactiver dans sa boîte de dialogue.",
 	"settings.repeatShowDesc": "Indiquer en petit sous le texte de la tâche à quelle fréquence elle se répète.",
 
 	"settings.details": "Détails",

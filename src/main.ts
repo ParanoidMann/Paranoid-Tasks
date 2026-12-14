@@ -412,6 +412,8 @@ export default class ParanoidTasksPlugin extends Plugin {
 			dialogPriority: loadBoolean(data?.dialogPriority, DEFAULT_SETTINGS.dialogPriority),
 			dialogDeadline: loadBoolean(data?.dialogDeadline, DEFAULT_SETTINGS.dialogDeadline),
 			dialogRepeat: loadBoolean(data?.dialogRepeat, DEFAULT_SETTINGS.dialogRepeat),
+			dialogCheck: loadBoolean(data?.dialogCheck, DEFAULT_SETTINGS.dialogCheck),
+			checkAlways: loadBoolean(data?.checkAlways, DEFAULT_SETTINGS.checkAlways),
 			repeatShow: loadBoolean(data?.repeatShow, DEFAULT_SETTINGS.repeatShow),
 			keepDetailsOnDelete: loadBoolean(data?.keepDetailsOnDelete, DEFAULT_SETTINGS.keepDetailsOnDelete),
 			deadlineShow: loadBoolean(data?.deadlineShow, DEFAULT_SETTINGS.deadlineShow),

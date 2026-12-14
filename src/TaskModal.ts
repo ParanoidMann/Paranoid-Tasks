@@ -1,4 +1,4 @@
-import { App, ButtonComponent, Modal, Notice, Platform, Setting, TextComponent } from "obsidian";
+import { App, ButtonComponent, Modal, Notice, Platform, Setting, TextComponent, ToggleComponent } from "obsidian";
 import { ConfirmModal } from "./ConfirmModal";
 import { hapticTap } from "./haptics";
 import { t, TranslationKey } from "./i18n";
@@ -18,6 +18,8 @@ export interface TaskModalResult {
 	deadline: string | null;
 	/** Repeat rule (e.g. "daily 09:00"), or null for a one-off task. */
 	repeat: string | null;
+	/** Whether the card has a checkbox (always true for recurring tasks). */
+	check: boolean;
 	details: {
 		action: DetailsAction;
 		/** Note name from the name field (unused when the name follows the task text). */
@@ -33,6 +35,7 @@ export interface TaskModalOptions {
 	initialPriority: string;
 	initialDeadline: string | null;
 	initialRepeat: string | null;
+	initialCheck: boolean;
 	/** Current details link target, or null if the task has no details. */
 	initialDetails: string | null;
 	/** Whether the current details note exists in the vault. */
@@ -40,7 +43,7 @@ export interface TaskModalOptions {
 	/** The note name follows the task text, so there is no name field. */
 	detailsFromText: boolean;
 	/** Which optional rows the dialog shows; hidden values are kept as they are. */
-	fields: { details: boolean; priority: boolean; deadline: boolean; repeat: boolean };
+	fields: { details: boolean; priority: boolean; deadline: boolean; repeat: boolean; check: boolean };
 	/** Start with details added (for new tasks when "Create details by default" is on). */
 	startWithDetails: boolean;
 	/**
@@ -90,6 +93,8 @@ export class TaskModal extends Modal {
 	private deadline: string | null;
 	private repeat: RepeatRule | null;
 	private repeatEl: HTMLElement | null = null;
+	private check: boolean;
+	private checkToggle: ToggleComponent | null = null;
 	private deadlineInput: TextComponent | null = null;
 	private detailsState: DetailsState;
 	private detailsName: string;
@@ -100,6 +105,7 @@ export class TaskModal extends Modal {
 		this.priority = options.initialPriority;
 		this.deadline = options.initialDeadline;
 		this.repeat = options.initialRepeat ? parseRepeat(options.initialRepeat) : null;
+		this.check = options.initialCheck;
 		this.detailsState = options.initialDetails ? "existing" : options.startWithDetails ? "added" : "none";
 		this.detailsName = options.initialDetails ?? "";
 	}
@@ -115,7 +121,7 @@ export class TaskModal extends Modal {
 		// Rows can be hidden in settings; then their current values are saved unchanged.
 		const shown = this.options.fields;
 		const fields =
-			shown.details || shown.priority || shown.deadline || shown.repeat
+			shown.details || shown.priority || shown.deadline || shown.repeat || shown.check
 				? this.contentEl.createDiv({ cls: "paranoid-task-fields" })
 				: null;
 		// Details first, then priority and deadline.
@@ -125,6 +131,13 @@ export class TaskModal extends Modal {
 		if (fields && shown.repeat) {
 			this.repeatEl = fields.createDiv();
 			this.renderRepeat();
+		}
+		if (fields && shown.check) {
+			new Setting(fields).setName(t("modal.check")).addToggle((toggle) => {
+				this.checkToggle = toggle;
+				toggle.setValue(this.check || this.repeat !== null).onChange((value) => (this.check = value));
+				toggle.setDisabled(this.repeat !== null);
+			});
 		}
 
 		const label = this.contentEl.createEl("label", { cls: "paranoid-modal-label", text: t("modal.text") });
@@ -232,6 +245,8 @@ export class TaskModal extends Modal {
 					: rule.kind === "weekly"
 						? "weeklyAt"
 						: "monthlyAt";
+		// Recurring tasks always have a checkbox.
+		this.checkToggle?.setValue(this.check || rule !== null).setDisabled(rule !== null);
 		const setting = new Setting(el).setName(t("modal.repeatEvery")).addDropdown((dropdown) => {
 			dropdown.addOption("never", t("repeat.never"));
 			for (const option of REPEAT_CHOICES) dropdown.addOption(option, t(`repeat.${option}`));
@@ -374,6 +389,7 @@ export class TaskModal extends Modal {
 			priority: this.priority,
 			deadline: this.deadline,
 			repeat: this.repeat ? formatRepeat(this.repeat) : null,
+			check: this.check || this.repeat !== null,
 		};
 		this.close();
 		onDuplicate(draft);
@@ -407,6 +423,7 @@ export class TaskModal extends Modal {
 					priority: this.priority,
 					deadline: this.deadline,
 					repeat: this.repeat ? formatRepeat(this.repeat) : null,
+					check: this.check || this.repeat !== null,
 					details: { action: this.detailsAction(), name: sanitize(this.detailsName) },
 				},
 				open,

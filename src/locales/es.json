@@ -169,6 +169,11 @@
 	"settings.repeat": "Tareas recurrentes",
 	"settings.repeatDesc": "Una tarea recurrente tiene una casilla en su tarjeta. La marca se borra al empezar un nuevo periodo: una nueva hora, día (00:00 o la hora elegida), semana (el lunes o el día elegido), mes (el día 1 o el día elegido) o año.",
 	"settings.repeatShow": "Mostrar la repetición en las tarjetas",
+	"modal.check": "Con casilla",
+	"settings.check": "Casilla de verificación",
+	"settings.checkDesc": "Una tarjeta con casilla se puede tachar. Las tareas recurrentes siempre la tienen; en las demás se activa en el diálogo de la tarea.",
+	"settings.checkAlways": "Casilla siempre activada",
+	"settings.checkAlwaysDesc": "Cada tarjeta tiene una casilla por defecto. Una tarjeta aún puede desactivarla en su diálogo.",
 	"settings.repeatShowDesc": "Mostrar en letra pequeña bajo el texto de la tarea con qué frecuencia se repite.",
 
 	"settings.details": "Detalles",

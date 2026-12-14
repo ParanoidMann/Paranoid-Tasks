@@ -169,6 +169,11 @@
 	"settings.repeat": "Recurring tasks",
 	"settings.repeatDesc": "A recurring task has a checkbox on its card. The check mark is cleared when a new period starts: a new hour, day (00:00 or the chosen time), week (Monday or the chosen day), month (the 1st or the chosen day) or year.",
 	"settings.repeatShow": "Show repeat on cards",
+	"modal.check": "Has check",
+	"settings.check": "Checkbox",
+	"settings.checkDesc": "A card with a checkbox can be crossed out. Recurring tasks always have one; for the rest it is set in the task dialog.",
+	"settings.checkAlways": "Check always enabled",
+	"settings.checkAlwaysDesc": "Every card gets a checkbox by default. A card can still turn it off in its dialog.",
 	"settings.repeatShowDesc": "Show how often the task repeats in small text under the task text.",
 
 	"settings.details": "Details",

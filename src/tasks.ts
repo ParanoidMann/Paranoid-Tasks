@@ -144,6 +144,7 @@ const PRIORITY_TAG = /^\[Priority:\s*([^\]]+?)\s*\]\s*/i;
 const DETAILS_TAG = /^\[Details:\s*\[\[([^\]]+?)\]\]\s*\]\s*/i;
 const DEADLINE_TAG = /^\[Deadline:\s*(\d{4}-\d{2}-\d{2})\s*\]\s*/i;
 const REPEAT_TAG = /^\[Repeat:\s*([a-z]+(?:\s+(?:[a-z]+|\d{1,2}))?(?:\s+\d{1,2}:\d{2})?)\s*\]\s*/i;
+const CHECK_TAG = /^\[Check:\s*(yes|no)\s*\]\s*/i;
 const DONE_TAG = /^\[Done:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*\]\s*/i;
 
 export interface ParsedTask {
@@ -153,7 +154,9 @@ export interface ParsedTask {
 	deadline: string | null;
 	/** Normalized repeat rule from `[Repeat: ...]` (e.g. "daily 09:00"), or null. */
 	repeat: string | null;
-	/** When a recurring task was checked off ("YYYY-MM-DD HH:MM"), or null if unchecked. */
+	/** Explicit `[Check: yes|no]` choice of a checkbox on the card; null follows the "check always enabled" setting. */
+	check: boolean | null;
+	/** When a task was checked off ("YYYY-MM-DD HH:MM"), or null if unchecked. */
 	done: string | null;
 	/** Link target of the details note from `[Details: [[X]]]`, or null. */
 	details: string | null;
@@ -299,7 +302,7 @@ function linkTarget(link: string): string {
 
 /** Splits a task line into its leading tags (in any order) and the text. */
 export function parseTask(raw: string): ParsedTask {
-	const task: ParsedTask = { priority: null, deadline: null, repeat: null, done: null, details: null, text: raw };
+	const task: ParsedTask = { priority: null, deadline: null, repeat: null, check: null, done: null, details: null, text: raw };
 	for (;;) {
 		const priority = task.priority === null ? PRIORITY_TAG.exec(task.text) : null;
 		if (priority) {
@@ -320,6 +323,12 @@ export function parseTask(raw: string): ParsedTask {
 			task.text = task.text.slice(repeat[0].length);
 			continue;
 		}
+		const check = task.check === null ? CHECK_TAG.exec(task.text) : null;
+		if (check) {
+			task.check = check[1].toLowerCase() === "yes";
+			task.text = task.text.slice(check[0].length);
+			continue;
+		}
 		const done = task.done === null ? DONE_TAG.exec(task.text) : null;
 		if (done && parseDoneTime(done[1])) {
 			task.done = done[1];
@@ -336,12 +345,13 @@ export function parseTask(raw: string): ParsedTask {
 	}
 }
 
-/** Builds a task line: priority, deadline, repeat, done and details tags, then the text. Null parts are omitted. */
+/** Builds a task line: priority, deadline, repeat, check, done and details tags, then the text. Null parts are omitted. */
 export function formatTask(task: ParsedTask): string {
 	const parts: string[] = [];
 	if (task.priority) parts.push(`[Priority: ${task.priority}]`);
 	if (task.deadline) parts.push(`[Deadline: ${task.deadline}]`);
 	if (task.repeat) parts.push(`[Repeat: ${task.repeat}]`);
+	if (task.check !== null) parts.push(`[Check: ${task.check ? "yes" : "no"}]`);
 	if (task.done) parts.push(`[Done: ${task.done}]`);
 	if (task.details) parts.push(`[Details: [[${task.details}]]]`);
 	parts.push(task.text);
@@ -415,14 +425,20 @@ export function unknownPriorities(list: TaskList, known: string[]): string[] {
 	return found;
 }
 
+/** Whether the card has a checkbox: recurring tasks always do, others by their own choice or the global default. */
+export function hasCheck(task: ParsedTask, always: boolean): boolean {
+	return task.repeat !== null || (task.check ?? always);
+}
+
 /**
- * Whether a recurring task counts as checked at `now`: it has a Done tag set
+ * Whether a task counts as checked at `now`: it has a Done tag set
  * within the current period of its rule. An older Done tag stays in the file
  * but no longer counts, so the period rollover is never written to the file —
  * automatic writes raced with sync and got merged into garbled lines.
  */
 export function isDone(task: ParsedTask, now: Date): boolean {
 	if (!task.done) return false;
+	// A leftover Done tag of a task whose check was switched off does not count.
 	const rule = task.repeat ? parseRepeat(task.repeat) : null;
 	const checkedAt = parseDoneTime(task.done);
 	if (!rule || !checkedAt) return true;

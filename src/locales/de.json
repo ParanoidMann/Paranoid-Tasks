@@ -169,6 +169,11 @@
 	"settings.repeat": "Wiederkehrende Aufgaben",
 	"settings.repeatDesc": "Eine wiederkehrende Aufgabe hat ein Kontrollkästchen auf ihrer Karte. Das Häkchen wird entfernt, wenn ein neuer Zeitraum beginnt: eine neue Stunde, ein neuer Tag (00:00 oder die gewählte Zeit), eine neue Woche (Montag oder der gewählte Tag), ein neuer Monat (der 1. oder der gewählte Tag) oder ein neues Jahr.",
 	"settings.repeatShow": "Wiederholung auf Karten anzeigen",
+	"modal.check": "Mit Kontrollkästchen",
+	"settings.check": "Kontrollkästchen",
+	"settings.checkDesc": "Eine Karte mit Kontrollkästchen lässt sich durchstreichen. Wiederkehrende Aufgaben haben immer eins; bei den übrigen wird es im Aufgabendialog festgelegt.",
+	"settings.checkAlways": "Kontrollkästchen immer aktiv",
+	"settings.checkAlwaysDesc": "Jede Karte erhält standardmäßig ein Kontrollkästchen. Im Dialog der Karte lässt es sich trotzdem abschalten.",
 	"settings.repeatShowDesc": "Klein unter dem Aufgabentext anzeigen, wie oft sich die Aufgabe wiederholt.",
 
 	"settings.details": "Details",

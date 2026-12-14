@@ -80,6 +80,9 @@ export interface ParanoidTasksSettings {
 	dialogPriority: boolean;
 	dialogDeadline: boolean;
 	dialogRepeat: boolean;
+	dialogCheck: boolean;
+	/** Every card has a checkbox by default (a card can still opt out in its dialog). */
+	checkAlways: boolean;
 	/** Show the repeat rule under the task text on cards. */
 	repeatShow: boolean;
 	/** Keep the details note when its task is deleted (otherwise it goes to trash). */
@@ -115,6 +118,8 @@ export const DEFAULT_SETTINGS: ParanoidTasksSettings = {
 	dialogPriority: true,
 	dialogDeadline: true,
 	dialogRepeat: true,
+	dialogCheck: true,
+	checkAlways: false,
 	repeatShow: true,
 	keepDetailsOnDelete: false,
 	deadlineShow: true,
@@ -276,7 +281,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 			case "columns":
 				return [this.columnsSection()];
 			case "cards":
-				return [this.prioritiesSection(), this.deadlineSection(), this.repeatSection(), this.detailsSection()];
+				return [this.prioritiesSection(), this.deadlineSection(), this.repeatSection(), this.checkSection(), this.detailsSection()];
 		}
 	}
 
@@ -434,6 +439,17 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 			rows: [
 				this.dialogToggleRow("dialogRepeat"),
 				this.toggleRow("repeatShow", t("settings.repeatShow"), t("settings.repeatShowDesc")),
+			],
+		};
+	}
+
+	private checkSection(): SettingSection {
+		return {
+			heading: t("settings.check"),
+			desc: t("settings.checkDesc"),
+			rows: [
+				this.dialogToggleRow("dialogCheck"),
+				this.toggleRow("checkAlways", t("settings.checkAlways"), t("settings.checkAlwaysDesc")),
 			],
 		};
 	}
@@ -603,7 +619,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 
 	/** A toggle bound to a boolean setting that does not need a redraw. */
 	private toggleRow(
-		key: "repeatShow" | "detailsFromText" | "detailsByDefault" | "keepDetailsOnDelete" | "showDetailsIcon" | "reverseColumns",
+		key: "repeatShow" | "checkAlways" | "detailsFromText" | "detailsByDefault" | "keepDetailsOnDelete" | "showDetailsIcon" | "reverseColumns",
 		name: string,
 		desc: string,
 	): SettingRow {
@@ -620,7 +636,7 @@ export class ParanoidTasksSettingTab extends PluginSettingTab {
 	}
 
 	/** "Show in task dialog" toggle for one of the optional dialog rows. */
-	private dialogToggleRow(key: "dialogDetails" | "dialogPriority" | "dialogDeadline" | "dialogRepeat"): SettingRow {
+	private dialogToggleRow(key: "dialogDetails" | "dialogPriority" | "dialogDeadline" | "dialogRepeat" | "dialogCheck"): SettingRow {
 		return {
 			name: t("settings.showInDialog"),
 			desc: t("settings.showInDialogDesc"),

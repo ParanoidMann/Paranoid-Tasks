@@ -12,6 +12,7 @@ import {
 	formatTask,
 	getItems,
 	insertTaskAfter,
+	hasCheck,
 	isDone,
 	mergeSection,
 	moveTask,
@@ -179,19 +180,20 @@ describe("section operations", () => {
 
 describe("priorities", () => {
 	it("parses and formats the priority tag", () => {
-		expect(parseTask("plain task")).toEqual({ priority: null, deadline: null, repeat: null, done: null, details: null, text: "plain task" });
-		expect(parseTask("[Priority: High] urgent")).toEqual({ priority: "High", deadline: null, repeat: null, done: null, details: null, text: "urgent" });
-		expect(parseTask("[priority:  Very High ]x")).toEqual({ priority: "Very High", deadline: null, repeat: null, done: null, details: null, text: "x" });
+		expect(parseTask("plain task")).toEqual({ priority: null, deadline: null, repeat: null, check: null, done: null, details: null, text: "plain task" });
+		expect(parseTask("[Priority: High] urgent")).toEqual({ priority: "High", deadline: null, repeat: null, check: null, done: null, details: null, text: "urgent" });
+		expect(parseTask("[priority:  Very High ]x")).toEqual({ priority: "Very High", deadline: null, repeat: null, check: null, done: null, details: null, text: "x" });
 		expect(parseTask("see [Priority: High] later")).toEqual({
 			priority: null,
 			deadline: null,
 			repeat: null,
+			check: null,
 			done: null,
 			details: null,
 			text: "see [Priority: High] later",
 		});
-		expect(formatTask({ priority: null, deadline: null, repeat: null, done: null, details: null, text: "a" })).toBe("a");
-		expect(formatTask({ priority: "High", deadline: null, repeat: null, done: null, details: null, text: "a" })).toBe("[Priority: High] a");
+		expect(formatTask({ priority: null, deadline: null, repeat: null, check: null, done: null, details: null, text: "a" })).toBe("a");
+		expect(formatTask({ priority: "High", deadline: null, repeat: null, check: null, done: null, details: null, text: "a" })).toBe("[Priority: High] a");
 	});
 
 	it("survives the Main.md round-trip", () => {
@@ -228,10 +230,10 @@ describe("priorities", () => {
 
 describe("details", () => {
 	it("parses the details tag after or before the priority", () => {
-		const expected = { priority: "High", deadline: null, repeat: null, done: null, details: "Note", text: "do it" };
+		const expected = { priority: "High", deadline: null, repeat: null, check: null, done: null, details: "Note", text: "do it" };
 		expect(parseTask("[Priority: High] [Details: [[Note]]] do it")).toEqual(expected);
 		expect(parseTask("[Details:[[Note]]][Priority: High] do it")).toEqual(expected);
-		expect(parseTask("[Details: [[Note]]] do it")).toEqual({ priority: null, deadline: null, repeat: null, done: null, details: "Note", text: "do it" });
+		expect(parseTask("[Details: [[Note]]] do it")).toEqual({ priority: null, deadline: null, repeat: null, check: null, done: null, details: "Note", text: "do it" });
 	});
 
 	it("takes the link target without alias and heading", () => {
@@ -240,9 +242,9 @@ describe("details", () => {
 
 	it("formats the priority tag first and round-trips", () => {
 		const line = "[Priority: High] [Details: [[Note]]] do it";
-		expect(formatTask({ priority: "High", deadline: null, repeat: null, done: null, details: "Note", text: "do it" })).toBe(line);
+		expect(formatTask({ priority: "High", deadline: null, repeat: null, check: null, done: null, details: "Note", text: "do it" })).toBe(line);
 		expect(formatTask(parseTask(line))).toBe(line);
-		expect(formatTask({ priority: null, deadline: null, repeat: null, done: null, details: "Note", text: "x" })).toBe("[Details: [[Note]]] x");
+		expect(formatTask({ priority: null, deadline: null, repeat: null, check: null, done: null, details: "Note", text: "x" })).toBe("[Details: [[Note]]] x");
 	});
 
 	it("keeps details when changing priorities", () => {
@@ -278,7 +280,7 @@ describe("details", () => {
 
 describe("deadlines", () => {
 	it("parses the deadline tag in any order and case", () => {
-		const expected = { priority: "High", deadline: "2026-10-30", repeat: null, done: null, details: "N", text: "x" };
+		const expected = { priority: "High", deadline: "2026-10-30", repeat: null, check: null, done: null, details: "N", text: "x" };
 		expect(parseTask("[Priority: High] [Deadline: 2026-10-30] [Details: [[N]]] x")).toEqual(expected);
 		expect(parseTask("[Details: [[N]]] [deadline:2026-10-30] [Priority: High] x")).toEqual(expected);
 	});
@@ -288,6 +290,7 @@ describe("deadlines", () => {
 			priority: null,
 			deadline: null,
 			repeat: null,
+			check: null,
 			done: null,
 			details: null,
 			text: "[Deadline: 2026-13-40] x",
@@ -296,9 +299,9 @@ describe("deadlines", () => {
 
 	it("formats tags as priority, deadline, details", () => {
 		const line = "[Priority: High] [Deadline: 2026-10-30] [Details: [[N]]] x";
-		expect(formatTask({ priority: "High", deadline: "2026-10-30", repeat: null, done: null, details: "N", text: "x" })).toBe(line);
+		expect(formatTask({ priority: "High", deadline: "2026-10-30", repeat: null, check: null, done: null, details: "N", text: "x" })).toBe(line);
 		expect(formatTask(parseTask("[Details: [[N]]] [Deadline: 2026-10-30] [Priority: High] x"))).toBe(line);
-		expect(formatTask({ priority: null, deadline: "2026-10-30", repeat: null, done: null, details: null, text: "x" })).toBe(
+		expect(formatTask({ priority: null, deadline: "2026-10-30", repeat: null, check: null, done: null, details: null, text: "x" })).toBe(
 			"[Deadline: 2026-10-30] x",
 		);
 	});
@@ -369,6 +372,7 @@ describe("recurring tasks", () => {
 			priority: null,
 			deadline: null,
 			repeat: "daily 09:05",
+			check: null,
 			done: "2026-10-22 18:40",
 			details: null,
 			text: "Зарядка",
@@ -387,6 +391,17 @@ describe("recurring tasks", () => {
 		const line = "[Priority: High] [Deadline: 2026-10-30] [Repeat: monthly] [Done: 2026-10-01 08:00] [Details: [[N]]] x";
 		expect(formatTask(parseTask("[Details: [[N]]] [Done: 2026-10-01 08:00] [Repeat: monthly] [Deadline: 2026-10-30] [Priority: High] x"))).toBe(line);
 		expect(formatTask(parseTask(line))).toBe(line);
+	});
+
+	it("parses the check tag and decides whether a card has a checkbox", () => {
+		expect(parseTask("[Check: yes] x")).toMatchObject({ check: true, text: "x" });
+		expect(parseTask("[Check: no] x").check).toBe(false);
+		expect(formatTask(parseTask("[Check: no] [Done: 2026-10-01 08:00] x"))).toBe("[Check: no] [Done: 2026-10-01 08:00] x");
+		expect(hasCheck(parseTask("x"), false)).toBe(false);
+		expect(hasCheck(parseTask("x"), true)).toBe(true);
+		expect(hasCheck(parseTask("[Check: no] x"), true)).toBe(false);
+		expect(hasCheck(parseTask("[Check: yes] x"), false)).toBe(true);
+		expect(hasCheck(parseTask("[Repeat: daily] [Check: no] x"), false)).toBe(true);
 	});
 
 	it("parses repeat rules", () => {
