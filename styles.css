@@ -302,11 +302,11 @@
 	align-items: center;
 }
 
-/* A separator between the priority and the check row (not when the check row is the first one). */
-.modal.paranoid-task-modal .paranoid-task-fields .setting-item.paranoid-check-row:not(:first-child) {
-	border-top: var(--border-width) solid var(--background-modifier-border);
-	margin-top: 6px;
-	padding-top: 6px;
+/* A separator under the priority row, whatever optional rows follow (not when it is the last one). */
+.modal.paranoid-task-modal .paranoid-task-fields .setting-item.paranoid-priority-row:not(:last-child) {
+	border-bottom: var(--border-width) solid var(--background-modifier-border);
+	margin-bottom: 6px;
+	padding-bottom: 6px;
 }
 
 .paranoid-task-fields .setting-item-info {

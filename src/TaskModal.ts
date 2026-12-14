@@ -134,9 +134,7 @@ export class TaskModal extends Modal {
 		if (fields && shown.details) this.detailsEl = fields.createDiv();
 		if (fields && shown.priority) this.renderPriority(fields);
 		if (fields && shown.check) {
-			const row = new Setting(fields).setName(t("modal.check"));
-			row.settingEl.addClass("paranoid-check-row");
-			row.addToggle((toggle) => {
+			new Setting(fields).setName(t("modal.check")).addToggle((toggle) => {
 				this.checkToggle = toggle;
 				toggle.setValue(this.check || this.repeat !== null).onChange((value) => (this.check = value));
 				toggle.setDisabled(this.repeat !== null);
@@ -213,7 +211,9 @@ export class TaskModal extends Modal {
 		// Keep a priority that is not in settings (e.g. typed into Main.md by hand) so saving does not drop it.
 		const names = [...this.options.priorities];
 		if (!names.includes(this.priority)) names.push(this.priority);
-		new Setting(containerEl).setName(t("modal.priority")).addDropdown((dropdown) => {
+		const row = new Setting(containerEl).setName(t("modal.priority"));
+		row.settingEl.addClass("paranoid-priority-row");
+		row.addDropdown((dropdown) => {
 			for (const name of names) dropdown.addOption(name, name);
 			dropdown.setValue(this.priority).onChange((value) => (this.priority = value));
 		});
